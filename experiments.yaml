@@ -1,0 +1,114 @@
+global_config:
+  backbone            : 'resnet50'
+  dilation            : True
+  batch_size          : 15
+  num_workers         : 4
+  accumulate_batches  : 1
+  backup_period       : 26
+  bf16                : True
+
+  use_neck            : True
+  sparse_neck         : False
+  prototype_n         : 300
+  neck_after_encoder  : False
+  enc_layers          : 2
+  hardmax_prototypes  : '0.0--0.05'
+  proto_align_coef    : '1.2--0.7'
+
+
+# Named presets for common reproduction scopes (use with `experiment.py --preset <name>`
+# and `viz/extract_results.py --preset <name>`).
+presets:
+  quick:
+    description: "1-seed check of core published claims and high-risk code paths (5 trials)"
+    trial_n: 1
+    select:
+      - base_config
+      - no_neck
+      - hardmax:hardmax_prototypes=1.0
+      - align_coef:proto_align_coef=8.0
+      - align_coef:proto_align_coef=0.0
+
+  paper:
+    description: "Published chapter experiments: Tables 31.1-31.3 (28 trials)"
+    select:
+      - base_config
+      - few_protos
+      - hardmax:hardmax_prototypes=1.0
+      - align_coef
+      - no_neck
+      - large
+
+  preprint:
+    description: "arXiv preprint experiments: Tables 2-6 (43 trials)"
+    select:
+      - base_config
+      - few_protos
+      - sparse
+      - hardmax
+      - align_coef
+      - no_neck
+      - large
+
+  all:
+    description: "All experiments in this file, including neck_after_encoder (46 trials)"
+    select:
+      - base_config
+      - few_protos
+      - sparse
+      - hardmax
+      - align_coef
+      - no_neck
+      - large
+      - neck_after_encoder
+
+
+# Experiments covering the published paper (Tables 31.1-31.3) and preprint (Tables 2-6).
+# Metrics tracked: mAP, perplexity (PX), alignment error (AE), exclusion error (EE), active prototypes (AAP).
+experiments:
+  # Base configuration: performance and variance estimation over 3 trials
+  base_config:
+    trial_n: 3
+
+  # Few Prototypes variant (Table 31.1 / Preprint Table 3)
+  few_protos:
+    trial_n: 3
+    config:
+      prototype_n         : [150]
+
+  # Sparsemax prototype normalization variant (Preprint Tables 2 & 3)
+  sparse:
+    trial_n: 3
+    config:
+      sparse_neck         : True
+
+  # Argmax quantization frequency sweep (Table 31.1 Argmax = 1.0; Preprint Table 5 = 0..100%)
+  hardmax:
+    trial_n: 3
+    config:
+      hardmax_prototypes  : [0.0, 0.25, 0.5, 0.75, 1.0]
+
+  # Prototype alignment strength sweep (Table 31.2 / Preprint Table 4; 0.0 = alignment ablation, 8.0 = Strong Alignment)
+  align_coef:
+    trial_n: 3
+    config:
+      proto_align_coef    : [0.0, 0.1, 0.5, 2.0, 8.0]
+
+  # Neck ablation baseline without prototype neck or alignment loss (Table 31.3 / Preprint Table 6)
+  no_neck:
+    trial_n: 3
+    config:
+      use_neck            : False
+
+  # Demonstrator / large ResNet101 model used for qualitative explanations (Table 31.1 / Preprint Table 2)
+  large:
+    trial_n: 1
+    config:
+      backbone            : 'resnet101'
+
+  # Alternative architecture: prototype neck placed between transformer encoder and decoder
+  neck_after_encoder:
+    trial_n: 3
+    config:
+      enc_layers          : 6
+      neck_after_encoder  : True

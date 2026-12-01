@@ -1,0 +1,14 @@
+# Install PyTorch and torchvision matching your local CUDA toolkit first
+# (see README.md), or let pip install the default PyPI CUDA wheels:
+torch
+torchvision
+
+numpy
+scipy
+pillow
+pycocotools
+pyyaml
+tqdm
+
+# Optional dependencies:
+# sparsemax    # required only when running with --sparse_neck
